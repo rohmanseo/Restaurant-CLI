@@ -85,7 +85,7 @@ public class Main {
         System.out.println("3. Change Price");
         System.out.println("4. Delete Menu");
         System.out.println("5. Back");
-        System.out.print("Pilih: ");
+        System.out.print("Choose: ");
 
         Scanner scanner = new Scanner(System.in);
         int option = scanner.nextInt();
