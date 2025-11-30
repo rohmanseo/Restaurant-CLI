@@ -1,10 +1,12 @@
 package usecase;
 
 import model.Category;
+import model.Menu;
 import model.MenuData;
 import model.SelectedMenu;
 import repository.IRestaurantRepository;
 
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.Scanner;
 
@@ -17,87 +19,91 @@ public class RestaurantUsecase implements IRestaurantUsecase {
     private final IRestaurantRepository iRestaurantRepository;
 
     @Override
+    public String ShowMenusForAdmin() {
+        ArrayList<Menu> menus = iRestaurantRepository.getAllMenus();
+        StringBuilder menusString = new StringBuilder();
+
+        for (int i = 0; i < menus.size(); i++) {
+
+            String temp = i + 1 + ". " + menus.get(i).getName() + "      " + formatToRupiah(menus.get(i).getPrice()) + "\n";
+            menusString.append(temp);
+        }
+        return menusString.toString();
+    }
+
+    @Override
     public String ShowMenus() {
-        String menus = iRestaurantRepository.getMenusByCategory();
-        menus = "=== LIST MENU ===\n" + menus;
-        return menus;
+
+        StringBuilder foods = new StringBuilder();
+        StringBuilder drinks = new StringBuilder();
+        ;
+        StringBuilder desserts = new StringBuilder();
+        ;
+
+        // get menus from repo
+        ArrayList<Menu> menus = iRestaurantRepository.getAllMenus();
+
+        // format menus to show
+        StringBuilder output = new StringBuilder("=== LIST MENU ===\n");
+
+        // seperate each category
+        for (Menu menu : menus) {
+            if (menu.getCategory().equalsIgnoreCase(Category.FOOD)) {
+                foods.append(menu).append("\n");
+            } else if (menu.getCategory().equalsIgnoreCase(Category.DRINK)) {
+                drinks.append(menu).append("\n");
+            } else if (menu.getCategory().equalsIgnoreCase(Category.DESSERT)) {
+                desserts.append(menu).append("\n");
+            } else {
+                System.out.println("process: load menu from repository, invalid menu category " + menu);
+            }
+        }
+        ;
+
+        // add food menu
+        output.append(Category.FOOD).append("\n");
+        for (String food : foods.toString().split("\n")) {
+            output.append(food).append("\n");
+        }
+
+        // add drink menu
+        output.append(Category.DRINK).append("\n");
+        for (String drink : drinks.toString().split("\n")) {
+            output.append(drink).append("\n");
+        }
+
+        // add dessert menu
+        output.append(Category.DESSERT).append("\n");
+        for (String dessert : desserts.toString().split("\n")) {
+            output.append(dessert).append("\n");
+        }
+
+
+        return output.toString();
     }
 
     @Override
     public SelectedMenu OrderMenu(String menuId, int qty) {
 
-        SelectedMenu selectedMenu;
-
-        Map<String, Integer> orderedMenu = iRestaurantRepository.getOrderedMenu();
-        if (orderedMenu.size() == 4) {
-            return new SelectedMenu(false, "Maximum 4 orders", "", -1);
-        }
-
-        // identify & validate
-        if (menuId.equals("")) {
-            return new SelectedMenu(false, "Input is empty", "", -1);
-        } else if (menuId.startsWith("DS")) {
-            int number = Integer.parseInt(menuId.substring(2));
-            selectedMenu = getSelectedMenu(Category.DESSERT, number - 1);
-        } else if (menuId.startsWith("D")) {
-            int number = Integer.parseInt(menuId.substring(1));
-            selectedMenu = getSelectedMenu(Category.DRINK, number - 1);
-        } else if (menuId.startsWith("F")) {
-            int number = Integer.parseInt(menuId.substring(1));
-            selectedMenu = getSelectedMenu(Category.FOOD, number - 1);
-        } else {
-            return new SelectedMenu(false, "Invalid menu", "", -1);
-        }
-
-        if (!selectedMenu.isValid()) {
-            return selectedMenu;
-        }
-
-        if (iRestaurantRepository.addOrder(menuId, qty) > 50000f &&
-                selectedMenu.getCategory().equals(Category.DRINK) &&
+        Menu menu = iRestaurantRepository.getMenuById(menuId);
+        if (iRestaurantRepository.addOrder(menu, qty) > 50000f &&
+                menu.getCategory().equalsIgnoreCase(Category.DRINK) &&
                 !iRestaurantRepository.isBuyOneGetOneTaken()) {
 
             System.out.print("Buy one get one? Type 'Y' if agree\n");
             String oneFree = new Scanner(System.in).nextLine();
-            if (oneFree.equals("y")) {
+            if (oneFree.equalsIgnoreCase("y")) {
                 iRestaurantRepository.addBuyOneGetOne(menuId);
             }
         }
         return new SelectedMenu(true, "Order saved", "", -1);
-
-
-    }
-
-    SelectedMenu getSelectedMenu(String category, int index) {
-
-        if (category.equals(Category.FOOD)) {
-            if (index > MenuData.FOOD.length - 1) {
-                return new SelectedMenu(false, "Menu does not exist", "", -1);
-            } else {
-                return new SelectedMenu(true, "", Category.FOOD, index);
-            }
-        } else if (category.equals(Category.DRINK)) {
-            if (index > MenuData.DRINK.length - 1) {
-                return new SelectedMenu(false, "Menu does not exist", "", -1);
-            } else {
-                return new SelectedMenu(true, "", Category.DRINK, index);
-            }
-        } else if (category.equals(Category.DESSERT)) {
-            if (index > MenuData.DESSERT.length - 1) {
-                return new SelectedMenu(false, "Menu does not exist", "", -1);
-            } else {
-                return new SelectedMenu(true, "", Category.DESSERT, index);
-            }
-        }
-
-        return new SelectedMenu(false, "Menu does not exist", "", -1);
     }
 
 
-    // PS: Really need loooppp...
     @Override
     public String printReceipt() {
-        Map<String, Integer> orderedQty = iRestaurantRepository.getOrderedMenu();
+        ArrayList<Menu> orderedMenu = iRestaurantRepository.getOrderedMenu();
+        Map<String, Integer> orderedQty = iRestaurantRepository.getOrderedQty();
 
         String temp = "=== ORDERED MENU ===\n";
         float total = iRestaurantRepository.getTotalPrice();
@@ -106,96 +112,14 @@ public class RestaurantUsecase implements IRestaurantUsecase {
             return temp;
         }
 
-        // FOOD
-        if (orderedQty.get("F1") != null) {
-            float sub = orderedQty.get("F1") * MenuData.MenuPrice.get("F1");
-            temp += MenuData.MenuName.get("F1")
-                    + " x" + orderedQty.get("F1")
-                    + " @ " + formatToRupiah(MenuData.MenuPrice.get("F1"))
-                    + " = " + formatToRupiah(sub) + "\n";
-        }
-        if (orderedQty.get("F2") != null) {
-            float sub = orderedQty.get("F2") * MenuData.MenuPrice.get("F2");
-            temp += MenuData.MenuName.get("F2")
-                    + " x" + orderedQty.get("F2")
-                    + " @ " + formatToRupiah(MenuData.MenuPrice.get("F2"))
-                    + " = " + formatToRupiah(sub) + "\n";
-        }
-        if (orderedQty.get("F3") != null) {
-            float sub = orderedQty.get("F3") * MenuData.MenuPrice.get("F3");
-            temp += MenuData.MenuName.get("F3")
-                    + " x" + orderedQty.get("F3")
-                    + " @ " + formatToRupiah(MenuData.MenuPrice.get("F3"))
-                    + " = " + formatToRupiah(sub) + "\n";
-        }
-        if (orderedQty.get("F4") != null) {
-            float sub = orderedQty.get("F4") * MenuData.MenuPrice.get("F4");
-            temp += MenuData.MenuName.get("F4")
-                    + " x" + orderedQty.get("F4")
-                    + " @ " + formatToRupiah(MenuData.MenuPrice.get("F4"))
-                    + " = " + formatToRupiah(sub) + "\n";
-        }
 
-        // DRINK
-        if (orderedQty.get("D1") != null) {
-            float sub = orderedQty.get("D1") * MenuData.MenuPrice.get("D1");
-            temp += MenuData.MenuName.get("D1")
-                    + " x" + orderedQty.get("D1")
-                    + " @ " + formatToRupiah(MenuData.MenuPrice.get("D1"))
+        for (Menu menu : orderedMenu) {
+            float sub = orderedQty.get(menu.getId()) * menu.getPrice();
+            temp += menu.getName()
+                    + " x" + orderedQty.get(menu.getId())
+                    + " @ " + formatToRupiah(menu.getPrice())
                     + " = " + formatToRupiah(sub) + "\n";
-        }
-        if (orderedQty.get("D2") != null) {
-            float sub = orderedQty.get("D2") * MenuData.MenuPrice.get("D2");
-            temp += MenuData.MenuName.get("D2")
-                    + " x" + orderedQty.get("D2")
-                    + " @ " + formatToRupiah(MenuData.MenuPrice.get("D2"))
-                    + " = " + formatToRupiah(sub) + "\n";
-        }
-        if (orderedQty.get("D3") != null) {
-            float sub = orderedQty.get("D3") * MenuData.MenuPrice.get("D3");
-            temp += MenuData.MenuName.get("D3")
-                    + " x" + orderedQty.get("D3")
-                    + " @ " + formatToRupiah(MenuData.MenuPrice.get("D3"))
-                    + " = " + formatToRupiah(sub) + "\n";
-        }
-        if (orderedQty.get("D4") != null) {
-            float sub = orderedQty.get("D4") * MenuData.MenuPrice.get("D4");
-            temp += MenuData.MenuName.get("D4")
-                    + " x" + orderedQty.get("D4")
-                    + " @ " + formatToRupiah(MenuData.MenuPrice.get("D4"))
-                    + " = " + formatToRupiah(sub) + "\n";
-        }
-
-        // DESSERT
-        if (orderedQty.get("DS1") != null) {
-            float sub = orderedQty.get("DS1") * MenuData.MenuPrice.get("DS1");
-            temp += MenuData.MenuName.get("DS1")
-                    + " x" + orderedQty.get("DS1")
-                    + " @ " + formatToRupiah(MenuData.MenuPrice.get("DS1"))
-                    + " = " + formatToRupiah(sub) + "\n";
-        }
-        if (orderedQty.get("DS2") != null) {
-            float sub = orderedQty.get("DS2") * MenuData.MenuPrice.get("DS2");
-            temp += MenuData.MenuName.get("DS2")
-                    + " x" + orderedQty.get("DS2")
-                    + " @ " + formatToRupiah(MenuData.MenuPrice.get("DS2"))
-                    + " = " + formatToRupiah(sub) + "\n";
-        }
-        if (orderedQty.get("DS3") != null) {
-            float sub = orderedQty.get("DS3") * MenuData.MenuPrice.get("DS3");
-            temp += MenuData.MenuName.get("DS3")
-                    + " x" + orderedQty.get("DS3")
-                    + " @ " + formatToRupiah(MenuData.MenuPrice.get("DS3"))
-                    + " = " + formatToRupiah(sub) + "\n";
-        }
-        if (orderedQty.get("DS4") != null) {
-            float sub = orderedQty.get("DS4") * MenuData.MenuPrice.get("DS4");
-            temp += MenuData.MenuName.get("DS4")
-                    + " x" + orderedQty.get("DS4")
-                    + " @ " + formatToRupiah(MenuData.MenuPrice.get("DS4"))
-                    + " = " + formatToRupiah(sub) + "\n";
-        }
-
+        };
 
         if (iRestaurantRepository.isBuyOneGetOneTaken()) {
             String buyOneGetOne = iRestaurantRepository.getBuyOneGetOne();
@@ -237,6 +161,45 @@ public class RestaurantUsecase implements IRestaurantUsecase {
         return temp;
     }
 
+    @Override
+    public boolean CheckMenu(String menuId) {
+        // get menu by id from repo
+        Menu menu = iRestaurantRepository.getMenuById(menuId);
+        return menu != null;
+    }
+
+    @Override
+    public boolean addMenu(Menu menu) {
+        // check if menu exist
+        if (CheckMenu(menu.getId())){
+            return false;
+        }
+
+        iRestaurantRepository.addMenu(menu);
+
+        return true;
+    }
+
+    @Override
+    public boolean deleteMenu(int number) {
+
+        if (iRestaurantRepository.checkMenuIsExistByIndex(number-1)){
+            iRestaurantRepository.deleteMenu(number-1);
+            return true;
+
+        }
+        return false;
+    }
+
+    @Override
+    public boolean changeMenu(int number, float price) {
+
+        if (iRestaurantRepository.checkMenuIsExistByIndex(number-1)){
+            iRestaurantRepository.changePrice(number-1,price);
+            return true;
+        }
+        return false;
+    }
 
     private String formatToRupiah(float price) {
         return "Rp " + String.format("%,.0f", price).replace(",", ".");
