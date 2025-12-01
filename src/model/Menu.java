@@ -1,54 +1,98 @@
 package model;
 
-import utils.CurrencyFormatter;
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.util.ArrayList;
 
 public class Menu {
+    private ArrayList<MenuItem> items = new ArrayList<>();
+    private ArrayList<MenuItem> discounts = new ArrayList<>();
 
-    String id, name, category;
-    float price;
+    private static Menu instance;
+    private Menu() {}
 
-
-    public Menu(String id, String name, String category, float price) {
-        this.id = id;
-        this.name = name;
-        this.price = price;
-        this.category = category;
+    public static Menu getInstance() {
+        if (instance == null) {
+            instance = new Menu();
+        }
+        return instance;
     }
 
-    public String getId() {
-        return id;
+    public void addItem(MenuItem item) {
+        items.add(item);
     }
 
-    public void setId(String id) {
-        this.id = id;
+    public void addDiscount(MenuItem item) {
+        discounts.add(item);
     }
 
-    public String getCategory() {
-        return this.category;
+    public MenuItem getItem(int index) throws IndexOutOfBoundsException {
+        if (index < 0 || index >= items.size()) {
+            throw new IndexOutOfBoundsException("Menu item does not exist.");
+        }
+        return items.get(index);
     }
 
-    public void setCategory(String category) {
-        this.category = category;
+    public void showMenu() {
+        System.out.println("\n===== RESTAURANT MENU =====");
+        if (items.isEmpty()) {
+            System.out.println("No menu items available.");
+            return;
+        }
+        for (int i = 0; i < items.size(); i++) {
+            System.out.print(i + ". ");
+            items.get(i).displayMenu();
+        }
     }
 
-    public String getName() {
-        return name;
+    public ArrayList<Discount> getAllDiscounts() {
+        ArrayList<Discount> list = new ArrayList<>();
+        for (MenuItem item : discounts) {
+            if (item instanceof Discount) {
+                list.add((Discount) item);
+            }
+        }
+        return list;
     }
 
-    public void setName(String name) {
-        this.name = name;
+    public int size() { return items.size(); }
+
+    // Save menu to file
+    public void saveToFile(String filename) throws IOException {
+        FileWriter fw = new FileWriter(filename);
+        for (MenuItem item : items) {
+            fw.write(item.serialize() + "\n");
+        }
+        fw.close();
     }
 
-    public float getPrice() {
-        return price;
-    }
+    // Load menu from file
+    public void loadFromFile(String filename) throws IOException {
+        items.clear();
+        BufferedReader br = new BufferedReader(new FileReader(filename));
+        String line;
 
-    public void setPrice(float price) {
-        this.price = price;
-    }
+        while ((line = br.readLine()) != null) {
+            String[] data = line.split("\\|");
 
-    @Override
-    public String toString() {
-        return String.format("%-6s | %-25s | %8s", this.id, this.name, CurrencyFormatter.ToRupiah(this.price));
+            switch (data[0]) {
+                case "FOOD":
+                    addItem(new Food(data[1], Double.parseDouble(data[2]), data[3]));
+                    break;
+                case "DRINK":
+                    addItem(new Drink(data[1], Double.parseDouble(data[2]), data[3]));
+                    break;
+                case "DISCOUNT":
+                    addDiscount(new Discount(
+                            data[1],
+                            Double.parseDouble(data[2]),
+                            data[3]
+                    ));
+                    break;
+            }
+        }
+        br.close();
     }
 }

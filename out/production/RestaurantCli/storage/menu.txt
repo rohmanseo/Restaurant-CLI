@@ -1,0 +1,22 @@
+FOOD|Nasi Goreng|25000.0|Makanan Utama
+FOOD|Mie Goreng|23000.0|Makanan Utama
+FOOD|Ayam Bakar|32000.0|Lauk
+FOOD|Ayam Goreng|30000.0|Lauk
+FOOD|Rendang|40000.0|Lauk
+FOOD|Soto Ayam|20000.0|Sup
+FOOD|Bakso|22000.0|Sup
+FOOD|Sate Ayam|28000.0|Sate
+FOOD|Sate Kambing|45000.0|Sate
+FOOD|Gado-Gado|18000.0|Salad
+FOOD|Pempek|25000.0|Makanan Ringan
+DRINK|Es Teh Manis|6000.0|Dingin
+DRINK|Teh Hangat|5000.0|Hangat
+DRINK|Es Jeruk|8000.0|Dingin
+DRINK|Jus Alpukat|15000.0|Jus
+DRINK|Jus Mangga|14000.0|Jus
+DRINK|Air Mineral|5000.0|Botol
+DRINK|Kopi Hitam|10000.0|Kopi
+DRINK|Cappuccino|18000.0|Kopi
+FOOD|Nasi Goreng|25000.0|Makanan Utama
+FOOD|Ayam Bakar|32000.0|Lauk
+FOOD|TESTFOOD|20000.0|FOOD
